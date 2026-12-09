@@ -119,6 +119,7 @@ export function parseCommand(command: string, baseCwd: string, home?: string): G
   for (const seg of tokenize(command)) {
     let i = 0;
     let emailOverride: string | undefined;
+    let ghRepoEnv: string | undefined;
     let unsupportedPrefix = false;
 
     // Unwrap leading assignments and command/env utility prefixes.
@@ -127,6 +128,8 @@ export function parseCommand(command: string, baseCwd: string, home?: string): G
         const eq = seg[i].indexOf("=");
         if (seg[i].slice(0, eq) === "GIT_AUTHOR_EMAIL") {
           emailOverride = seg[i].slice(eq + 1);
+        } else if (seg[i].slice(0, eq) === "GH_REPO") {
+          ghRepoEnv = seg[i].slice(eq + 1) || undefined;
         }
         i++;
         continue;
@@ -263,6 +266,7 @@ export function parseCommand(command: string, baseCwd: string, home?: string): G
           if ((a === "-R" || a === "--repo") && seg[j + 1] !== undefined) { g.ghRepo = seg[j + 1]; break; }
           if (a.startsWith("--repo=")) { g.ghRepo = a.slice(7); break; }
         }
+        if (g.ghRepo === undefined && ghRepoEnv !== undefined) g.ghRepo = ghRepoEnv;
         out.push(g);
       }
     }
