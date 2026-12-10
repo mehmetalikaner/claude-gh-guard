@@ -70,6 +70,20 @@ test("gh pr create --repo / -R / =", () => {
   assert.equal(parseCommand("gh pr create --repo=corp/app", R)[0].ghRepo, "corp/app");
   assert.equal(parseCommand("gh pr create", R)[0].kind, "pr");
 });
+test("GH_REPO env var sets ghRepo for gh pr create", () => {
+  assert.equal(parseCommand("GH_REPO=corp/app gh pr create", R)[0].ghRepo, "corp/app");
+  assert.equal(parseCommand("env GH_REPO=github.com/corp/app gh pr create", R)[0].ghRepo, "github.com/corp/app");
+  assert.equal(parseCommand("GH_REPO=corp/app gh pr create -R other/x", R)[0].ghRepo, "other/x");
+  assert.equal(parseCommand("GH_REPO= gh pr create", R)[0].ghRepo, undefined);
+  assert.equal(parseCommand("GH_REPO=corp/app git push", R)[0].ghRepo, undefined);
+});
+test("env -u / -i drop an earlier GH_REPO, as gh would not see it", () => {
+  assert.equal(parseCommand("GH_REPO=corp/app env -u GH_REPO gh pr create", R)[0].ghRepo, undefined);
+  assert.equal(parseCommand("GH_REPO=corp/app env --unset=GH_REPO gh pr create", R)[0].ghRepo, undefined);
+  assert.equal(parseCommand("GH_REPO=corp/app env -i gh pr create", R)[0].ghRepo, undefined);
+  assert.equal(parseCommand("GH_REPO=corp/app env -i GH_REPO=other/x gh pr create", R)[0].ghRepo, "other/x");
+  assert.equal(parseCommand("GH_REPO=corp/app env -u OTHER gh pr create", R)[0].ghRepo, "corp/app");
+});
 test("other gh commands ignored", () => assert.deepEqual(parseCommand("gh pr list && gh issue create", R), []));
 test("push to raw URL / scp / https", () => {
   assert.equal(parseCommand("git push git@github.com:o/r.git", R)[0].remoteUrl, "git@github.com:o/r.git");

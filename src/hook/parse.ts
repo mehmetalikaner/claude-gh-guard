@@ -119,6 +119,7 @@ export function parseCommand(command: string, baseCwd: string, home?: string): G
   for (const seg of tokenize(command)) {
     let i = 0;
     let emailOverride: string | undefined;
+    let ghRepoEnv: string | undefined;
     let unsupportedPrefix = false;
 
     // Unwrap leading assignments and command/env utility prefixes.
@@ -127,6 +128,8 @@ export function parseCommand(command: string, baseCwd: string, home?: string): G
         const eq = seg[i].indexOf("=");
         if (seg[i].slice(0, eq) === "GIT_AUTHOR_EMAIL") {
           emailOverride = seg[i].slice(eq + 1);
+        } else if (seg[i].slice(0, eq) === "GH_REPO") {
+          ghRepoEnv = seg[i].slice(eq + 1) || undefined;
         }
         i++;
         continue;
@@ -150,9 +153,14 @@ export function parseCommand(command: string, baseCwd: string, home?: string): G
 
           if (option === "--") break;
 
+          // gh reads GH_REPO from the environment env hands it, so a cleared or
+          // unset GH_REPO no longer picks the PR's repo.
+          if (option === "-i" || option === "--ignore-environment") {
+            ghRepoEnv = undefined;
+            continue;
+          }
+
           if (
-            option === "-i" ||
-            option === "--ignore-environment" ||
             option === "-0" ||
             option === "--null" ||
             option === "-v" ||
@@ -166,11 +174,15 @@ export function parseCommand(command: string, baseCwd: string, home?: string): G
               unsupportedPrefix = true;
               break;
             }
+            if (seg[i] === "GH_REPO") ghRepoEnv = undefined;
             i++;
             continue;
           }
 
-          if (option.startsWith("--unset=")) continue;
+          if (option.startsWith("--unset=")) {
+            if (option === "--unset=GH_REPO") ghRepoEnv = undefined;
+            continue;
+          }
 
           // Do not guess at options requiring shell-specific parsing.
           unsupportedPrefix = true;
@@ -263,6 +275,7 @@ export function parseCommand(command: string, baseCwd: string, home?: string): G
           if ((a === "-R" || a === "--repo") && seg[j + 1] !== undefined) { g.ghRepo = seg[j + 1]; break; }
           if (a.startsWith("--repo=")) { g.ghRepo = a.slice(7); break; }
         }
+        if (g.ghRepo === undefined && ghRepoEnv !== undefined) g.ghRepo = ghRepoEnv;
         out.push(g);
       }
     }

@@ -83,7 +83,7 @@ The status line also shows which Claude account Claude Code is logged in with, s
 | `git push` over SSH | owner of the SSH key | `ssh -T` for the host (or alias) of the URL git pushes to (`pushurl`, `insteadOf` applied); unknown with a custom SSH command |
 | `git push` over HTTPS with the gh credential helper first | active gh account | `gh` `hosts.yml` |
 | `git push` over HTTPS with another helper first | not checked | push identity unknown |
-| `gh pr create` (including `-R [HOST/]OWNER/REPO`) | active gh account | `gh` `hosts.yml` |
+| `gh pr create` (including `-R [HOST/]OWNER/REPO` or `GH_REPO`) | active gh account | `gh` `hosts.yml` |
 
 ## How the expected account is decided
 
