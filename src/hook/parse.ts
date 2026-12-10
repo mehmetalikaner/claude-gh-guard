@@ -153,9 +153,14 @@ export function parseCommand(command: string, baseCwd: string, home?: string): G
 
           if (option === "--") break;
 
+          // gh reads GH_REPO from the environment env hands it, so a cleared or
+          // unset GH_REPO no longer picks the PR's repo.
+          if (option === "-i" || option === "--ignore-environment") {
+            ghRepoEnv = undefined;
+            continue;
+          }
+
           if (
-            option === "-i" ||
-            option === "--ignore-environment" ||
             option === "-0" ||
             option === "--null" ||
             option === "-v" ||
@@ -169,11 +174,15 @@ export function parseCommand(command: string, baseCwd: string, home?: string): G
               unsupportedPrefix = true;
               break;
             }
+            if (seg[i] === "GH_REPO") ghRepoEnv = undefined;
             i++;
             continue;
           }
 
-          if (option.startsWith("--unset=")) continue;
+          if (option.startsWith("--unset=")) {
+            if (option === "--unset=GH_REPO") ghRepoEnv = undefined;
+            continue;
+          }
 
           // Do not guess at options requiring shell-specific parsing.
           unsupportedPrefix = true;
